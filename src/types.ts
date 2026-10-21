@@ -30,6 +30,7 @@ export type EventAnswers = {
   budgetMin: number;
   budgetMax: number;
   budgetRecommendation: boolean;
+  budgetMode: "recommend" | "known" | "";
   budgetFlexibility: "closed" | "flexible" | "";
   priorities: ServiceId[];
   specialRequests: string;
@@ -90,6 +91,7 @@ export const defaultAnswers: EventAnswers = {
   budgetMin: 0,
   budgetMax: 0,
   budgetRecommendation: false,
+  budgetMode: "",
   budgetFlexibility: "",
   priorities: [],
   specialRequests: "",

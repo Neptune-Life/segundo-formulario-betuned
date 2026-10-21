@@ -10,6 +10,10 @@ import { ArtistsStep, BudgetStep, CategoryStep, ConfirmationStep, ExtrasStep, Re
 import { defaultAnswers, type Draft, type EventAnswers, type ServiceId } from "./types";
 
 type StepDefinition = { id: string; name: string; render: () => React.ReactNode };
+function getFirstFormData() {
+  const match = document.cookie.match(/(?:^|; )betuned_first_form=([^;]+)/);
+  try { return match ? JSON.parse(decodeURIComponent(match[1])) as { category?: EventAnswers["category"]; venue?: string; eventDate?: string } : null; } catch { return null; }
+}
 
 export function App() {
   const methods = useForm<EventAnswers>({ mode: "onBlur", defaultValues: defaultAnswers });
@@ -35,11 +39,11 @@ export function App() {
     { id: "schedule", name: "Horario y asistentes", render: () => <ScheduleStep /> },
     ...(answers.category === "wedding" ? [] : [{ id: "services", name: "Servicios", render: () => <ServicesStep /> }]),
     ...answers.services.map((serviceId) => ({ id: `service-${serviceId}`, name: `Detalle · ${serviceId}`, render: () => <ServiceDetailStep serviceId={serviceId as ServiceId} /> })),
-    { id: "artists", name: "Artistas y riders", render: () => <ArtistsStep /> },
+    ...((!["wedding", "corporate", "private"].includes(answers.category) || answers.serviceDetails.sound?.concert === "yes") ? [{ id: "artists", name: "Artistas y riders", render: () => <ArtistsStep /> }] : []),
     { id: "budget", name: "Presupuesto", render: () => <BudgetStep /> },
     { id: "extras", name: "Extras y contacto", render: () => <ExtrasStep /> },
     { id: "review", name: "Resumen y envío", render: () => <ReviewStep onEdit={goToStep} /> },
-  ], [answers.category, answers.services]);
+  ], [answers.category, answers.services, answers.serviceDetails.sound?.concert]);
 
   const currentStep = steps[Math.min(currentIndex, steps.length - 1)];
   const progress = submitted ? 100 : Math.round((currentIndex / (steps.length - 1)) * 100);
@@ -54,7 +58,7 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
-    getCurrentUser().then((user) => loadDraft(user.id)).then((draft) => { if (draft) setDraftOffer(draft); setReady(true); });
+    getCurrentUser().then((user) => loadDraft(user.id)).then((draft) => { if (draft) setDraftOffer(draft); else { const first = getFirstFormData(); if (first) reset({ ...defaultAnswers, category: first.category ?? "", venue: first.venue ?? "", eventDate: first.eventDate ?? "", categoryDetails: { firstFormVenue: Boolean(first.venue), firstFormDate: Boolean(first.eventDate) } }); } setReady(true); });
   }, []);
 
   useEffect(() => {
@@ -78,9 +82,9 @@ export function App() {
   }, [answersKey, currentStep.id, progress, ready, draftOffer, submitted]);
 
   useEffect(() => {
-    const blocked: ServiceId[] = [];
-    if (answers.category !== "club") blocked.push("neon");
-    if (answers.services.some((item) => blocked.includes(item))) setValue("services", answers.services.filter((item) => !blocked.includes(item)));
+    if (answers.category === "wedding" && answers.services.includes("neon")) {
+      setValue("services", answers.services.filter((item) => item !== "neon"));
+    }
   }, [answers.category]);
 
   function validateCurrentStep() {
@@ -88,7 +92,7 @@ export function App() {
     const values = getValues();
     if (currentStep.id === "venue" && values.category === "wedding") {
       const details = values.categoryDetails ?? {};
-      const moments = Array.isArray(details.moments) ? details.moments as string[] : [];
+      const moments = Array.isArray(details.moments) ? (details.moments as string[]).filter((moment) => moment !== "Por definir") : [];
       const locations = (details.locations as Record<string, string> | undefined) ?? {};
       const missingLocation = moments.some((moment) => !locations[moment]?.trim());
       if (missingLocation) {
@@ -96,7 +100,18 @@ export function App() {
         return false;
       }
     }
-    if (currentStep.id === "service-sound" && values.category === "wedding") {
+    if (currentStep.id === "wedding-scope") {
+      const details = values.categoryDetails ?? {};
+      const moments = Array.isArray(details.moments) ? details.moments : [];
+      if (!details.weddingScope || !moments.length || !values.services.length) { setError("categoryDetails", { type: "manual", message: "Selecciona el alcance, al menos un momento y los servicios necesarios." }); return false; }
+    }
+    if (currentStep.id === "budget") {
+      if (!values.budgetMode) { setError("budgetMode", { type: "manual", message: "Elige cómo prefieres definir el presupuesto." }); return false; }
+      if (values.budgetMode === "known" && (!(values.budgetMin > 0 && values.budgetMax >= values.budgetMin) || !values.budgetFlexibility || !values.priorities.length)) { setError("budgetMode", { type: "manual", message: "Completa el rango, la flexibilidad y las prioridades." }); return false; }
+    }
+    if (currentStep.id === "service-sound" && ["wedding", "corporate", "private"].includes(values.category)) {
+      if (!values.serviceDetails.sound?.concert) { setError("serviceDetails", { type: "manual", message: "Indica si habrá concierto o actuación en el evento." }); return false; }
+      if (values.category !== "wedding") return true;
       const moments = Array.isArray(values.categoryDetails?.moments) ? values.categoryDetails.moments as string[] : [];
       const allMoments = ["Ceremonia", "Aperitivo", "Banquete", "Discoteca"].every((moment) => moments.includes(moment));
       if (allMoments) {
@@ -108,7 +123,11 @@ export function App() {
         }
       }
     }
-    const schema = currentStep.id === "category" ? categorySchema : currentStep.id === "venue" ? venueSchema : currentStep.id === "schedule" ? scheduleSchema : ["services", "wedding-scope"].includes(currentStep.id) ? servicesSchema : currentStep.id === "review" ? privacySchema : null;
+    if (currentStep.id === "schedule" && values.category === "corporate") {
+      const details = values.categoryDetails ?? {};
+      if (!details.type || !(Array.isArray(details.production) && details.production.length)) { setError("categoryDetails", { type: "manual", message: "Selecciona el tipo de evento y la producción necesaria." }); return false; }
+    }
+    const schema = currentStep.id === "category" ? categorySchema : currentStep.id === "venue" ? venueSchema : currentStep.id === "schedule" ? scheduleSchema : currentStep.id === "services" ? servicesSchema : currentStep.id === "review" ? privacySchema : null;
     if (!schema) return true;
     const result = schema.safeParse(values);
     if (result.success) return true;
@@ -143,7 +162,14 @@ export function App() {
 
   function startFresh() {
     localStorage.removeItem("betuned-budget-draft");
-    reset(defaultAnswers);
+    const first = getFirstFormData();
+    reset(first ? {
+      ...defaultAnswers,
+      category: first.category ?? "",
+      venue: first.venue ?? "",
+      eventDate: first.eventDate ?? "",
+      categoryDetails: { firstFormVenue: Boolean(first.venue), firstFormDate: Boolean(first.eventDate) },
+    } : defaultAnswers);
     setCurrentIndex(0);
     setDraftOffer(null);
   }

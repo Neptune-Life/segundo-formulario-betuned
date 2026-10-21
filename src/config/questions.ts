@@ -55,14 +55,12 @@ export const serviceQuestions: Record<ServiceId, Question[]> = {
     { id: "dynamic", label: "Efectos dinámicos", type: "multi", options: ["Movings", "Láseres", "Sin efectos", "Necesito asesoramiento"].map((label) => ({ value: label, label })) },
   ],
   fx: [
-    { id: "effects", label: "¿Qué efectos imaginas?", type: "multi", help: "Algunos efectos dependen del permiso del recinto.", options: ["Chispas frías", "Humo bajo", "Confeti", "CO₂", "Pirotecnia fría", "Burbujas", "Láser", "Necesito asesoramiento"].map((label) => ({ value: label, label })) },
+    { id: "effects", label: "¿Qué efectos imaginas?", type: "multi", help: "Algunos efectos dependen del permiso del recinto.", options: ["Chispas frías", "Humo bajo", "Confeti", "CO₂", "Pirotecnia fría", "Burbujas", "Láser"].map((label) => ({ value: label, label })) },
     { id: "moment", label: "¿En qué momento?", type: "multi", options: ["Entrada", "Primer baile", "Apertura de pista", "Final", "Por definir"].map((label) => ({ value: label, label })) },
   ],
   dj: [
     { id: "betunedDj", label: "¿Necesitas DJ de BeTuned?", type: "single", options: yesNo },
     { id: "styles", label: "Estilos musicales", type: "multi", options: ["Open format", "House", "Disco", "Pop", "Urbano", "Electrónica", "Clásicos"].map((label) => ({ value: label, label })) },
-    { id: "duration", label: "Duración aproximada del set", type: "single", options: ["2 h", "4 h", "6 h", "Por definir"].map((label) => ({ value: label, label })) },
-    { id: "extras", label: "Complementos", type: "multi", options: ["MC", "Saxo en directo", "Percusión", "Cabina DJ", "Ninguno"].map((label) => ({ value: label, label })) },
   ],
   neon: [
     { id: "content", label: "Texto o logo", type: "text", placeholder: "¿Qué debe decir o representar?" },
@@ -105,7 +103,7 @@ const corporateServiceQuestions: Partial<Record<ServiceId, Question[]>> = {
     { id: "dynamic", label: "Recursos escénicos", type: "multi", options: ["Movings", "Gobos con logotipo", "Láser", "Sin efectos", "Necesito asesoramiento"].map((label) => ({ value: label, label })) },
   ],
   fx: [
-    { id: "effects", label: "Efectos para reforzar el momento de marca", type: "multi", help: "Validaremos permisos y seguridad con el recinto.", options: ["Confeti corporativo", "Chispas frías", "CO₂", "Humo", "Láser", "Necesito asesoramiento"].map((label) => ({ value: label, label })) },
+    { id: "effects", label: "Efectos para reforzar el momento de marca", type: "multi", help: "Validaremos permisos y seguridad con el recinto.", options: ["Confeti corporativo", "Chispas frías", "CO₂", "Humo", "Láser"].map((label) => ({ value: label, label })) },
     { id: "moment", label: "¿Cuándo deben activarse?", type: "multi", options: ["Apertura", "Presentación de producto", "Premiación", "Actuación", "Cierre", "Por definir"].map((label) => ({ value: label, label })) },
   ],
 };
@@ -127,7 +125,7 @@ const clubServiceQuestions: Partial<Record<ServiceId, Question[]>> = {
 
 const privateServiceQuestions: Partial<Record<ServiceId, Question[]>> = {
   fx: [
-    { id: "effects", label: "¿Qué efecto encaja con vuestra celebración?", type: "multi", help: "Te recomendaremos opciones seguras para el espacio.", options: ["Confeti", "Burbujas", "Humo bajo", "Chispas frías", "Láser", "Necesito asesoramiento"].map((label) => ({ value: label, label })) },
+    { id: "effects", label: "¿Qué efecto encaja con vuestra celebración?", type: "multi", help: "Te recomendaremos opciones seguras para el espacio.", options: ["Confeti", "Burbujas", "Humo bajo", "Chispas frías", "Láser"].map((label) => ({ value: label, label })) },
     { id: "moment", label: "¿En qué momento de la celebración?", type: "multi", options: ["Bienvenida", "Sorpresa", "Tarta", "Apertura de pista", "Final", "Por definir"].map((label) => ({ value: label, label })) },
   ],
 };
